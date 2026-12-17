@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A 3x3x3 speedcubing timer with WCA inspection and averages, plus a CFOP learning hub: notation, 2-look OLL/PLL, all F2L, OLL and PLL algorithms with a 3D player, and a case trainer.">
+  <title>CubeLab · 3×3 Timer &amp; CFOP Trainer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1d22'/%3E%3Cg%3E%3Crect x='4' y='4' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='12.5' y='4' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='21' y='4' width='7' height='7' rx='1.6' fill='%2300a651'/%3E%3Crect x='4' y='12.5' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='12.5' y='12.5' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='21' y='12.5' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='4' y='21' width='7' height='7' rx='1.6' fill='%23ff6a00'/%3E%3Crect x='12.5' y='21' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3Crect x='21' y='21' width='7' height='7' rx='1.6' fill='%23ffd500'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    try { var t = JSON.parse(localStorage.getItem('cubelab:theme')); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem('cubelab:settings')); if (s && /^(light|mono|digital|rounded|tall|future|pixel)$/.test(s.font)) document.documentElement.setAttribute('data-tfont', s.font); } catch (e) {}
+    try { var r = location.hash.replace(/^#\/?/, '').split('/')[0] || 'timer'; if (s && /^(midnight|stars|nebula|planet|blackhole)$/.test(s.bg) && (s.bgAll !== false || r === 'timer')) document.documentElement.classList.add('bg-on'); } catch (e) {}
+  </script>
+</head>
+<body>
+  <canvas id="bgBase" class="bg-layer" aria-hidden="true" hidden></canvas>
+  <canvas id="bgCanvas" class="bg-layer" aria-hidden="true" hidden></canvas>
+  <header class="topbar">
+    <a class="brand" href="#/timer" aria-label="CubeLab home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b1d22"/><rect x="4" y="4" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="12.5" y="4" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="21" y="4" width="7" height="7" rx="1.6" fill="#00a651"/><rect x="4" y="12.5" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="21" y="12.5" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="4" y="21" width="7" height="7" rx="1.6" fill="#ff6a00"/><rect x="12.5" y="21" width="7" height="7" rx="1.6" fill="#ffd500"/><rect x="21" y="21" width="7" height="7" rx="1.6" fill="#ffd500"/></svg>
+      <span>CubeLab</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/timer" data-route="timer">Timer</a>
+      <a href="#/solves" data-route="solves">Solves</a>
+      <a href="#/learn" data-route="learn">Learn</a>
+      <a href="#/algs" data-route="algs"><span class="nav-full">Algorithms</span><span class="nav-short" aria-hidden="true">Algs</span></a>
+      <a href="#/trainer" data-route="trainer">Trainer</a>
+      <a href="#/settings" data-route="settings">Settings</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- ================================================================ TIMER -->
+    <section class="view" id="view-timer" aria-label="Timer">
+      <div class="stage">
+        <div class="stage-bar hide-on-timing">
+          <div class="session-row">
+            <select id="sessionSelect" aria-label="Session"></select>
+            <button class="icon-btn ghost" id="sessionNew" title="New session" aria-label="New session"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button class="icon-btn ghost" id="sessionRename" title="Rename session" aria-label="Rename session"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+            <button class="icon-btn ghost" id="sessionDelete" title="Delete or clear session" aria-label="Delete or clear session"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+          </div>
+          <div class="stage-tools">
+            <button class="icon-btn ghost" id="bgPick" title="Background and font" aria-label="Change background and font"><svg viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.1 0 1.7-.8 1.7-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.7-1.7h2a4.4 4.4 0 0 0 4.4-4.4c0-4-4-7.5-8.8-7.5z"/><circle cx="7.6" cy="11.6" r="1.25" class="fill"/><circle cx="10.4" cy="7.6" r="1.25" class="fill"/><circle cx="15" cy="7.6" r="1.25" class="fill"/></svg></button>
+            <a class="icon-btn ghost" href="#/settings" title="Timer settings" aria-label="Timer settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+          </div>
+        </div>
+
+        <div class="stage-scramble hide-on-timing">
+          <div id="scramble" class="scramble-text" title="Scramble · white top, green front"></div>
+          <div class="scramble-actions">
+            <button class="chip-btn" id="scrCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy</button>
+            <button class="chip-btn" id="scrNext"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Next scramble</button>
+          </div>
+        </div>
+
+        <div class="timer-zone" id="timerZone" data-state="idle">
+          <div class="inspect-badge" id="inspectBadge"></div>
+          <div class="time-display" id="timeDisplay">0.00</div>
+          <div class="timer-hint hide-on-timing" id="timerHint"></div>
+          <div class="last-actions hide-on-timing off" id="lastActions">
+            <button class="pill" data-pen="0">OK</button>
+            <button class="pill" data-pen="1">+2</button>
+            <button class="pill" data-pen="2">DNF</button>
+            <button class="pill danger" data-del>Delete</button>
+          </div>
+        </div>
+
+        <div class="stage-foot hide-on-timing">
+          <div class="stage-net" id="scrNet" title="Scramble preview · white top, green front"></div>
+          <div class="stage-center">
+            <div class="stage-stats">
+              <div class="ss"><span>ao5</span><b id="qsAo5">–</b></div>
+              <div class="ss"><span>ao12</span><b id="qsAo12">–</b></div>
+              <div class="ss"><span>Best</span><b id="qsBest">–</b></div>
+              <div class="ss"><span>Solves</span><b id="qsCount">0</b></div>
+            </div>
+            <div class="recent-strip" id="recentStrip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-details hide-on-timing">
+        <div class="panel">
+          <div class="panel-head"><span class="label">Statistics</span></div>
+          <table class="stats-table">
+            <thead><tr><th scope="col"><span class="sr-only">Statistic</span></th><th scope="col">Current</th><th scope="col">Best</th></tr></thead>
+            <tbody id="statsBody"></tbody>
+          </table>
+          <div class="stats-foot"><span>Solves <b id="statCount">0</b></span><span>Mean <b id="statMean">–</b></span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="label">Progress · last 100 solves</span></div>
+          <div class="chart-legend"><span><i class="key k1"></i>Single</span><span><i class="key k2"></i>ao5</span><span><i class="key k3"></i>ao12</span></div>
+          <div class="chart-box" id="chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ SOLVES -->
+    <section class="view" id="view-solves" aria-label="Solves">
+      <div class="page-head">
+        <h1>Solves</h1>
+        <p>Every solve in a session. Click a time to see its scramble, use <b>+2</b> or <b>DNF</b> to fix a penalty, or tick several solves and delete them together.</p>
+      </div>
+      <div class="sv-toolbar">
+        <select id="svSession" aria-label="Session"></select>
+        <select id="svSort" aria-label="Sort solves">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="fast">Fastest first</option>
+          <option value="slow">Slowest first</option>
+        </select>
+      </div>
+      <div class="sv-summary">
+        <div class="qs"><div class="label">Solves</div><b id="svCount">0</b><small id="svCountNote"></small></div>
+        <div class="qs"><div class="label">Best single</div><b id="svBest">–</b></div>
+        <div class="qs"><div class="label">Best ao5</div><b id="svBestAo5">–</b></div>
+        <div class="qs"><div class="label">Mean</div><b id="svMean">–</b></div>
+      </div>
+      <div class="panel sv-panel">
+        <div class="sv-selbar" id="svSelBar">
+          <span id="svSelCount" aria-live="polite"></span>
+          <button class="btn sm" id="svClearSel">Clear selection</button>
+          <button class="btn sm danger" id="svDeleteSel">Delete selected</button>
+        </div>
+        <table class="solves-table sv-table">
+          <thead><tr>
+            <th scope="col" class="sv-check"><label class="sv-hit"><input type="checkbox" id="svAll" aria-label="Select all solves"></label></th>
+            <th scope="col" class="sv-num">#</th>
+            <th scope="col" class="sv-time">Time</th>
+            <th scope="col">ao5</th>
+            <th scope="col" class="sv-ao12">ao12</th>
+            <th scope="col" class="sv-scr">Scramble</th>
+            <th scope="col" class="sv-date">Date</th>
+            <th scope="col" class="sv-acts"><span class="sr-only">Penalty and delete</span></th>
+          </tr></thead>
+          <tbody id="svBody"></tbody>
+        </table>
+        <div class="sv-more" id="svMore"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ LEARN -->
+    <section class="view" id="view-learn" aria-label="Learn CFOP">
+      <div class="learn-hero">
+        <div>
+          <div class="label">3×3×3 · CFOP method</div>
+          <h1>Learn CFOP, the method most speedcubers use</h1>
+          <p>CFOP solves the cube in four steps: <b>Cross</b>, <b>F2L</b>, <b>OLL</b> and <b>PLL</b>. Start with the cross and intuitive F2L, then 2-look OLL and PLL (16 algorithms). After that, fill in the full sets: 21 PLLs, then 57 OLLs.</p>
+          <div class="cm-actions" style="margin-top:18px">
+            <a class="btn primary" href="#/learn" data-scroll="notation">Start with notation</a>
+            <a class="btn" href="#/algs/pll">Browse algorithms</a>
+            <a class="btn" href="#/trainer">Open the trainer</a>
+          </div>
+        </div>
+        <div class="hero-cube" id="heroCube" title="Drag to rotate"></div>
+      </div>
+
+      <div class="steps">
+        <div class="panel step"><div class="num">1</div><h3>Cross</h3><p>Solve the four white edges on the bottom so each lines up with its centre.</p><div class="facts"><span>~7 moves</span><span>Intuitive</span><span>Plan in inspection</span></div></div>
+        <div class="panel step"><div class="num">2</div><h3>F2L · First two layers</h3><p>Pair each white corner with its edge and insert the pair into its slot. Do it four times.</p><div class="facts"><span>41 cases</span><span>~7 moves a pair</span></div></div>
+        <div class="panel step"><div class="num">3</div><h3>OLL · Orient last layer</h3><p>Make the whole top face yellow with one algorithm.</p><div class="facts"><span>57 algs</span><span>10 for 2-look</span></div></div>
+        <div class="panel step"><div class="num">4</div><h3>PLL · Permute last layer</h3><p>Move the last-layer pieces into place to finish the cube.</p><div class="facts"><span>21 algs</span><span>6 for 2-look</span></div></div>
+      </div>
+
+      <div class="learn-section" id="notation">
+        <h2>Notation</h2>
+        <p class="lead">Algorithms are written as a list of turns. Hold the cube with <b>yellow on top and green in front</b>, the same orientation every diagram on this site uses. Press a move to see it.</p>
+        <div class="notation">
+          <div class="panel">
+            <div class="notation-cube" id="notationCube" title="Drag to rotate"></div>
+            <div class="cm-actions" style="justify-content:space-between">
+              <span class="muted">Last move: <b id="lastMove" class="mono">—</b></span>
+              <button class="btn sm" id="notationReset">Reset cube</button>
+            </div>
+            <div class="move-pad" id="movePad"></div>
+          </div>
+          <div class="panel">
+            <table class="notation-table">
+              <tr><td>R L U D F B</td><td>Turn that face (Right, Left, Up, Down, Front, Back) a quarter turn <b>clockwise</b>, as if you were looking straight at it.</td></tr>
+              <tr><td>R'</td><td>A prime (') means <b>counter-clockwise</b>.</td></tr>
+              <tr><td>R2</td><td>A half turn (180°). The direction doesn't matter.</td></tr>
+              <tr><td>r &nbsp;or&nbsp; Rw</td><td><b>Wide</b> turn: the face plus the middle layer next to it.</td></tr>
+              <tr><td>M E S</td><td><b>Slice</b> turns of the middle layers. M turns like L, E like D, S like F.</td></tr>
+              <tr><td>x y z</td><td><b>Rotate the whole cube</b>: x like R, y like U, z like F. No layers move relative to each other.</td></tr>
+              <tr><td>(R U R' U')</td><td>Brackets group moves into finger-trick chunks called <b>triggers</b>. This one is nicknamed the "sexy move".</td></tr>
+              <tr><td>… (U')</td><td>A final bracketed U turn is an <b>AUF</b> (adjust U face) that lines the top layer up with the centres.</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="learn-section">
+        <h2>Step 1 · The cross</h2>
+        <p class="lead">Solve the four white edges so they form a plus sign on the white face. Each edge's other colour must match its side centre.</p>
+        <div class="learn-cols">
+          <div class="panel learn-card">
+            <h3>How to do it</h3>
+            <ol>
+              <li>Find the white centre. Solve the cross on top while you learn, then move it to the bottom.</li>
+              <li>Find a white edge, turn it next to its matching centre, then bring it to the white face.</li>
+              <li>If an edge is in the right place but flipped, take it out and put it back in the other way.</li>
+              <li>Repeat for all four edges without breaking the ones you've already placed.</li>
+            </ol>
+          </div>
+          <div class="panel learn-card">
+            <h3>Speed tips</h3>
+            <ul>
+              <li>Every cross can be solved in <b>8 moves or fewer</b>. Most take 5–7.</li>
+              <li>Solve it <b>on the bottom</b> so the F2L pieces are in view right away.</li>
+              <li>Use the 15-second inspection to plan the <b>whole</b> cross, then do it without pausing.</li>
+              <li>Once that's easy, plan the cross plus your first F2L pair (an "X-cross").</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="learn-section">
+        <h2>Step 2 · F2L (first two layers)</h2>
+        <p class="lead">Pair a white corner with its matching middle-layer edge in the top layer, then insert the pair into its slot. Repeat four times and the bottom two layers are done.</p>
+        <div class="learn-cols">
+          <div class="panel learn-card">
+            <h3>The idea: learn it intuitively first</h3>
+            <ol>
+              <li>Get both pieces into the top layer. If one is stuck in a wrong slot, take it out with <code>R U R'</code>.</li>
+              <li>Join them: lift the slot away, turn the top so the pieces meet, then put the slot back.</li>
+              <li>Insert the finished pair with a basic trigger like <code>R U R'</code> or <code>F' U' F</code>.</li>
+            </ol>
+          </div>
+          <div class="panel learn-card">
+            <h3>Speed tips</h3>
+            <ul>
+              <li>Look ahead. While you solve one pair, spot the next one.</li>
+              <li>Avoid cube rotations. Solve back slots with <code>R' U R</code> and <code>L U L'</code> triggers.</li>
+              <li>Smooth beats fast: fewer pauses saves more time than turning faster.</li>
+              <li>When a case feels awkward, look it up in the F2L list and use the trainer.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="sub-title"><h3>The four basic inserts</h3><span>Every F2L case ends with one of these · <a href="#/algs/f2l">All 41 F2L cases →</a></span></div>
+        <div class="case-grid" data-cases="f2l-1,f2l-2,f2l-3,f2l-4"></div>
+      </div>
+
+      <div class="learn-section">
+        <h2>Step 3 · OLL, the 2-look way</h2>
+        <p class="lead">Make the top face yellow. 2-look OLL takes two steps: first orient the edges (a yellow cross), then the corners. That's 10 algorithms instead of 57.</p>
+        <div class="sub-title"><h3>Look 1 · Yellow cross</h3><span>Dot: use the Dot algorithm · L: hold the L at back-left · Line: hold it horizontally</span></div>
+        <div class="case-grid" data-cases="eo-dot,eo-l,eo-line"></div>
+        <div class="sub-title"><h3>Look 2 · Orient the corners</h3><span>Grey stickers aren't yellow · <a href="#/algs/oll">Full OLL (57) →</a></span></div>
+        <div class="case-grid" data-cases="oll-27,oll-26,oll-21,oll-22,oll-23,oll-24,oll-25"></div>
+      </div>
+
+      <div class="learn-section">
+        <h2>Step 4 · PLL, the 2-look way</h2>
+        <p class="lead">Finish the cube. 2-look PLL first puts the corners in place, then cycles the edges. That's 6 algorithms instead of 21.</p>
+        <div class="sub-title"><h3>Look 1 · Corners</h3><span>Headlights (two matching corner stickers on one side): hold them on the left and do T · none anywhere: do Y</span></div>
+        <div class="case-grid" data-cases="pll-T,pll-Y"></div>
+        <div class="sub-title"><h3>Look 2 · Edges</h3><span>One solved side: hold it at the back · <a href="#/algs/pll">Full PLL (21) →</a></span></div>
+        <div class="case-grid" data-cases="pll-Ua,pll-Ub,pll-H,pll-Z"></div>
+      </div>
+
+      <div class="learn-section">
+        <h2>A learning roadmap</h2>
+        <p class="lead">A rough path most cubers follow. Use the <a href="#/timer">timer</a> to track your averages and the <a href="#/trainer">trainer</a> to drill new algorithms.</p>
+        <div class="roadmap">
+          <div class="panel"><div class="goal">Sub-60</div><h3>Beginner → CFOP</h3><ul><li>Cross and intuitive F2L</li><li>2-look OLL and PLL (16 algs)</li></ul></div>
+          <div class="panel"><div class="goal">Sub-30</div><h3>Full PLL</h3><ul><li>All 21 PLLs</li><li>Cross on the bottom</li><li>Fewer pauses in F2L</li></ul></div>
+          <div class="panel"><div class="goal">Sub-20</div><h3>Full OLL</h3><ul><li>All 57 OLLs</li><li>Look-ahead in F2L</li><li>Learn the F2L cases you solve badly</li></ul></div>
+          <div class="panel"><div class="goal">Sub-15</div><h3>Refine</h3><ul><li>X-cross planning</li><li>Efficient finger tricks</li><li>Drill slow cases in the trainer</li></ul></div>
+        </div>
+      </div>
+
+      <div class="learn-section">
+        <h2>Competition basics (WCA)</h2>
+        <div class="learn-cols">
+          <div class="panel learn-card">
+            <h3>Inspection &amp; penalties</h3>
+            <ul>
+              <li>You get <b>15 seconds</b> to inspect the scrambled cube before starting.</li>
+              <li>Starting after 15 s adds <b>+2</b> seconds. Starting after 17 s is a <b>DNF</b> (did not finish).</li>
+              <li>Turn on WCA inspection in the timer settings to practise with it.</li>
+            </ul>
+          </div>
+          <div class="panel learn-card">
+            <h3>Averages</h3>
+            <ul>
+              <li><b>ao5</b>: the best and worst of 5 solves are dropped and the middle 3 averaged. This is the official format.</li>
+              <li><b>ao12 / ao100</b>: drop the best and worst 5% (one each for ao12, five each for ao100).</li>
+              <li>One DNF counts as your worst time. Two DNFs in an ao5 make the average a DNF.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ ALGORITHMS -->
+    <section class="view" id="view-algs" aria-label="Algorithms">
+      <div class="page-head">
+        <h1>Algorithms</h1>
+        <p id="libIntro"></p>
+      </div>
+      <div class="lib-toolbar">
+        <div class="seg" id="libSets" role="group" aria-label="Algorithm set">
+          <button data-set="f2l">F2L · 41</button>
+          <button data-set="oll">OLL · 57</button>
+          <button data-set="pll">PLL · 21</button>
+        </div>
+        <input type="search" id="libSearch" placeholder="Search name, shape or moves" aria-label="Search algorithms">
+        <div class="seg" id="libFilter" role="group" aria-label="Filter by status">
+          <button data-filter="all">All</button>
+          <button data-filter="todo">Not started</button>
+          <button data-filter="learning">Learning</button>
+          <button data-filter="learned">Learned</button>
+        </div>
+      </div>
+      <div class="progress-line" id="libProgress"></div>
+      <div id="libGrid"></div>
+    </section>
+
+    <!-- ================================================================ TRAINER -->
+    <section class="view" id="view-trainer" aria-label="Trainer">
+      <div class="page-head">
+        <h1>Algorithm trainer</h1>
+        <p>Apply the setup scramble to a solved cube held with <b>yellow on top and green in front</b>, then solve the case and time it. Your slowest cases rise to the top of the list.</p>
+      </div>
+      <div class="trainer-toolbar">
+        <div class="seg" id="trSets" role="group" aria-label="Algorithm set">
+          <button data-set="pll">PLL</button>
+          <button data-set="oll">OLL</button>
+          <button data-set="f2l">F2L</button>
+          <button data-set="2lo">2-Look OLL</button>
+          <button data-set="2lp">2-Look PLL</button>
+        </div>
+        <button class="btn" id="trPick" aria-expanded="false" aria-controls="trPicker">Choose cases · <span id="trCount"></span></button>
+        <label class="switch"><input type="checkbox" id="trShow"><span class="track"></span><span>Show case before solving</span></label>
+      </div>
+      <div class="panel tr-picker" id="trPicker" hidden>
+        <div class="tr-picker-actions">
+          <button class="btn sm" data-sel="all">All</button>
+          <button class="btn sm" data-sel="none">None</button>
+          <button class="btn sm" data-sel="learning">Learning</button>
+          <button class="btn sm" data-sel="unlearned">Not learned yet</button>
+          <button class="btn sm" data-sel="learned">Learned</button>
+        </div>
+        <div class="pick-grid" id="trPickGrid"></div>
+      </div>
+      <div class="trainer-layout">
+        <div class="tr-main">
+          <div class="panel">
+            <div class="panel-head"><span class="label">Setup scramble</span><button class="btn sm" id="trNext">Skip case</button></div>
+            <div class="scramble-text" id="trScramble"></div>
+            <div id="trCurrent" class="tr-current" style="margin-top:14px"></div>
+          </div>
+          <div class="panel timer-zone small" id="trZone" data-state="idle" data-hideable="no">
+            <div class="time-display" id="trTime">0.00</div>
+            <div class="timer-hint">Hold <kbd>Space</kbd> or touch and hold · release to start · any key to stop</div>
+          </div>
+          <div class="tr-last" id="trLast" hidden></div>
+        </div>
+        <aside class="panel">
+          <div class="panel-head"><span class="label">Case times · slowest first</span><button class="btn sm" id="trReset">Reset</button></div>
+          <table class="stats-table tr-stats-table">
+            <thead><tr><th scope="col">Case</th><th scope="col">Solves</th><th scope="col">Avg (12)</th><th scope="col">Best</th></tr></thead>
+            <tbody id="trStatsBody"></tbody>
+          </table>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ SETTINGS -->
+    <section class="view" id="view-settings" aria-label="Settings">
+      <div class="page-head">
+        <h1>Settings</h1>
+        <p>Changes save straight away, in this browser only.</p>
+      </div>
+      <div class="settings-page">
+        <section class="panel set-group" aria-labelledby="setTimerTitle">
+          <h2 id="setTimerTitle">Timer</h2>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">WCA inspection</span><span class="set-desc">A 15-second countdown before each solve, as in competition. Starting after 15 s adds +2; after 17 s the solve is a DNF.</span></span>
+            <span class="switch"><input type="checkbox" id="setInspection"><span class="track"></span></span>
+          </label>
+          <div class="set-row">
+            <span class="set-text"><label class="set-name" for="setHold">Hold to start</label><span class="set-desc">How long you hold Space (or the screen) before the time turns green and the timer is ready.</span></span>
+            <select id="setHold">
+              <option value="0">Off</option>
+              <option value="300">0.3 s</option>
+              <option value="550">0.55 s</option>
+              <option value="1000">1 s</option>
+            </select>
+          </div>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">Hide everything while solving</span><span class="set-desc">Fades out the scramble, stats and menu so only the time is on screen.</span></span>
+            <span class="switch"><input type="checkbox" id="setHideUI"><span class="track"></span></span>
+          </label>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">Hide time while solving</span><span class="set-desc">Shows “solve” instead of the running clock. Your time appears when you stop.</span></span>
+            <span class="switch"><input type="checkbox" id="setHideTime"><span class="track"></span></span>
+          </label>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">Scramble preview</span><span class="set-desc">A small picture of the scrambled cube in the corner of the timer, so you can check your scramble.</span></span>
+            <span class="switch"><input type="checkbox" id="setShowNet"><span class="track"></span></span>
+          </label>
+        </section>
+
+        <section class="panel set-group" aria-labelledby="setLookTitle">
+          <h2 id="setLookTitle">Appearance</h2>
+          <div class="set-row">
+            <span class="set-text"><span class="set-name">Theme</span><span class="set-desc">System matches your device’s light or dark mode.</span></span>
+            <div class="seg" id="setTheme" role="group" aria-label="Theme">
+              <button data-theme-opt="system">System</button>
+              <button data-theme-opt="light">Light</button>
+              <button data-theme-opt="dark">Dark</button>
+            </div>
+          </div>
+          <div class="set-row set-block">
+            <span class="set-text"><span class="set-name">Timer font</span><span class="set-desc">The font of the big time on the Timer and Trainer pages. Digital looks like a real speedcubing timer display.</span></span>
+            <div class="set-picker" id="setFontPicker"></div>
+          </div>
+          <div class="set-row set-block">
+            <span class="set-text"><span class="set-name">Background</span><span class="set-desc">Space backgrounds give the site a dark, see-through look whatever your theme.</span></span>
+            <div class="set-picker" id="setBgPicker"></div>
+          </div>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">Animate background</span><span class="set-desc">Lights wander, stars drift, clouds flow, a moon glides past and the black hole spins. Turn off for a still picture and to save battery. Animation also stays off if your device is set to reduce motion.</span></span>
+            <span class="switch"><input type="checkbox" id="setBgMotion"><span class="track"></span></span>
+          </label>
+          <label class="set-row">
+            <span class="set-text"><span class="set-name">On every page</span><span class="set-desc">Show the background behind every tab. Turn off to keep it on the Timer only.</span></span>
+            <span class="switch"><input type="checkbox" id="setBgAll"><span class="track"></span></span>
+          </label>
+        </section>
+
+        <section class="panel set-group" aria-labelledby="setDataTitle">
+          <h2 id="setDataTitle">Your data</h2>
+          <div class="set-row">
+            <span class="set-text"><span class="set-name">Back up solves</span><span class="set-desc"><span id="setDataInfo"></span> Export saves every session to a file. Import adds the sessions from an exported file next to the ones you have.</span></span>
+            <span class="set-actions">
+              <button class="btn" id="exportBtn">Export</button>
+              <label class="btn">Import<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+            </span>
+          </div>
+          <div class="set-row">
+            <span class="set-text"><span class="set-name">Algorithm progress</span><span class="set-desc" id="setStatusInfo"></span></span>
+            <button class="btn danger" id="resetStatus">Reset</button>
+          </div>
+          <div class="set-row">
+            <span class="set-text"><span class="set-name">Trainer times</span><span class="set-desc" id="setTrainerInfo"></span></span>
+            <button class="btn danger" id="resetTrainer">Clear</button>
+          </div>
+          <p class="set-note">To delete individual solves, use the <a href="#/solves">Solves</a> page.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot hide-on-timing">CubeLab · your times and progress are saved in this browser only · every algorithm is checked by the built-in cube simulator</footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" tabindex="-1">
+      <button class="icon-btn modal-close" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="modal-body"></div>
+    </div>
+  </div>
+  <div class="tap-overlay" id="tapOverlay" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/cube.js"></script>
+  <script src="js/algs.js"></script>
+  <script src="js/diagrams.js"></script>
+  <script src="js/cube3d.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/timer.js"></script>
+  <script src="js/solves.js"></script>
+  <script src="js/backgrounds.js"></script>
+  <script src="js/fonts.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/trainer.js"></script>
+  <script src="js/learn.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
